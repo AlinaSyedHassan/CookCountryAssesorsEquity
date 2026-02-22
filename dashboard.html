@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cook County Property Tax Appeals</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red:    #E63022;
+    --blue:   #1B45B4;
+    --yellow: #F5C400;
+    --green:  #2E9E4F;
+    --orange: #F07A1A;
+    --violet: #7B2FBE;
+    --bg: #F0EDE6;
+    --ink: #111111;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'IBM Plex Mono', monospace;
+    min-height: 100vh;
+    padding: 48px 40px;
+  }
+
+  header {
+    max-width: 900px;
+    margin: 0 auto 56px;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.6rem);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin-bottom: 24px;
+  }
+
+  h1 span {
+    display: block;
+    color: var(--red);
+  }
+
+  .lede {
+    font-size: 0.82rem;
+    line-height: 1.75;
+    max-width: 680px;
+    border-left: 3px solid var(--ink);
+    padding-left: 18px;
+  }
+
+  /* ── Year selector ── */
+  .controls {
+    max-width: 900px;
+    margin: 0 auto 32px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .controls label {
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  .year-btn {
+    background: none;
+    border: 1.5px solid var(--ink);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    padding: 5px 12px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    letter-spacing: 0.06em;
+  }
+  .year-btn:hover, .year-btn.active {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  /* ── Stage ── */
+  .stage-wrap {
+    max-width: 900px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  #stage {
+    width: 100%;
+    height: 520px;
+    position: relative;
+    border: 1.5px solid var(--ink);
+    background: #E8E3DA;
+    overflow: hidden;
+  }
+
+  .bubble {
+    position: absolute;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.25s ease, filter 0.25s ease;
+    text-align: center;
+    padding: 12px;
+  }
+  .bubble:hover { transform: scale(1.06); filter: brightness(1.08); }
+
+  .bubble-label {
+    font-family: 'Playfair Display', serif;
+    font-weight: 700;
+    color: #000;
+    pointer-events: none;
+    line-height: 1.2;
+  }
+
+  .bubble-sub {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    color: #000;
+    margin-top: 4px;
+    pointer-events: none;
+  }
+
+  /* ── Panel ── */
+  #panel {
+    display: none;
+    max-width: 900px;
+    margin: 24px auto 0;
+    border: 1.5px solid var(--ink);
+    background: #fff;
+    padding: 28px 32px;
+    animation: slideIn 0.2s ease;
+  }
+  @keyframes slideIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
+
+  #panel h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    margin-bottom: 6px;
+  }
+
+  #panel .panel-meta {
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    color: #555;
+    margin-bottom: 20px;
+    text-transform: uppercase;
+  }
+
+  .agent-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.75rem;
+  }
+  .agent-table th {
+    text-align: left;
+    border-bottom: 2px solid var(--ink);
+    padding: 6px 8px;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .agent-table td {
+    padding: 7px 8px;
+    border-bottom: 1px solid #ddd;
+  }
+  .agent-table tr:hover td { background: #f5f2ec; }
+
+  .bar-cell { width: 160px; }
+  .bar-bg { background: #eee; height: 8px; border-radius: 2px; }
+  .bar-fill { height: 8px; border-radius: 2px; }
+
+  #close-panel {
+    float: right;
+    background: none;
+    border: none;
+    font-size: 1.2rem;
+    cursor: pointer;
+    font-family: 'IBM Plex Mono', monospace;
+    line-height: 1;
+    margin-top: -4px;
+  }
+
+  .legend {
+    max-width: 900px;
+    margin: 20px auto 0;
+    display: flex;
+    gap: 24px;
+    font-size: 0.7rem;
+    flex-wrap: wrap;
+  }
+  .legend-item { display: flex; align-items: center; gap: 8px; }
+  .legend-dot { width: 14px; height: 14px; border-radius: 50%; }
+
+  .hint {
+    max-width: 900px;
+    margin: 12px auto 0;
+    font-size: 0.68rem;
+    color: #666;
+    letter-spacing: 0.06em;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Who Wins the<span>Tax Appeal Game?</span></h1>
+  <p class="lede">
+    Each year, Cook County property owners can appeal their assessed values to the Board of Review — and the outcomes reveal a stark divide. Commercial property owners, typically represented by specialist tax attorneys, win appeals at nearly double the rate of residential filers and secure reductions averaging over $150,000 per successful case. A handful of law firms account for billions in total assessed-value reductions, effectively shifting the tax burden from large commercial holdings onto ordinary homeowners. Even after the Kaegi administration's landmark equity reforms to the initial assessment process beginning in 2021, the appeals layer continues to quietly undo much of that progress. Transparency about who files, who wins, and how much they gain is the first step toward meaningful reform of the Board of Review.
+  </p>
+</header>
+
+<div class="controls">
+  <label>Tax Year →</label>
+  <button class="year-btn active" data-year="all">All Years</button>
+  <button class="year-btn" data-year="2001">2001</button>
+  <button class="year-btn" data-year="2002">2002</button>
+  <button class="year-btn" data-year="2003">2003</button>
+  <button class="year-btn" data-year="2004">2004</button>
+  <button class="year-btn" data-year="2021">2021</button>
+  <button class="year-btn" data-year="2022">2022</button>
+  <button class="year-btn" data-year="2023">2023</button>
+  <button class="year-btn" data-year="2024">2024</button>
+  <button class="year-btn" data-year="2025">2025</button>
+</div>
+
+<div class="stage-wrap">
+  <div id="stage"></div>
+</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:var(--blue);opacity:0.75"></div> Residential appeals</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--red);opacity:0.75"></div> Commercial appeals</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--yellow);opacity:0.75"></div> Residential $ reduced</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--green);opacity:0.75"></div> Commercial $ reduced</div>
+</div>
+<p class="hint">↑ Circle area = proportional to value. Click any bubble for agent breakdown.</p>
+
+<div id="panel">
+  <button id="close-panel">✕</button>
+  <h2 id="panel-title"></h2>
+  <div class="panel-meta" id="panel-meta"></div>
+  <table class="agent-table">
+    <thead>
+      <tr>
+        <th>Agent / Filer</th>
+        <th>Appeals Won</th>
+        <th>Avg Reduction</th>
+        <th>Total Reduced</th>
+        <th class="bar-cell">Share of Total</th>
+      </tr>
+    </thead>
+    <tbody id="panel-body"></tbody>
+  </table>
+</div>
+
+<script>
+// ── Data extracted from our analysis ─────────────────────────────────────────
+const DATA = {
+  all: {
+    residential: { appeals: 2178905, successRate: 0.22, totalReduced: 4420000000, avgReduced: 6600 },
+    commercial:  { appeals: 351124,  successRate: 0.43, totalReduced: 9870000000, avgReduced: 155000 },
+  },
+  2001: {
+    residential: { appeals: 107000, successRate: 0.328, totalReduced: 152000000,  avgReduced: 4319 },
+    commercial:  { appeals: 20000,  successRate: 0.677, totalReduced: 1660000000, avgReduced: 122303 },
+  },
+  2002: {
+    residential: { appeals: 76000,  successRate: 0.292, totalReduced: 121000000,  avgReduced: 5475 },
+    commercial:  { appeals: 16000,  successRate: 0.615, totalReduced: 1148000000, avgReduced: 122134 },
+  },
+  2003: {
+    residential: { appeals: 164000, successRate: 0.166, totalReduced: 224000000,  avgReduced: 8265 },
+    commercial:  { appeals: 35000,  successRate: 0.479, totalReduced: 2390000000, avgReduced: 142665 },
+  },
+  2004: {
+    residential: { appeals: 135000, successRate: 0.230, totalReduced: 170000000,  avgReduced: 5469 },
+    commercial:  { appeals: 28000,  successRate: 0.438, totalReduced: 1680000000, avgReduced: 136913 },
+  },
+  2021: {
+    residential: { appeals: 308000, successRate: 0.301, totalReduced: 654000000,  avgReduced: 7074 },
+    commercial:  { appeals: 65000,  successRate: 0.472, totalReduced: 6390000000, avgReduced: 208927 },
+  },
+  2022: {
+    residential: { appeals: 248000, successRate: 0.232, totalReduced: 383000000,  avgReduced: 6668 },
+    commercial:  { appeals: 54000,  successRate: 0.428, totalReduced: 5040000000, avgReduced: 218311 },
+  },
+  2023: {
+    residential: { appeals: 200000, successRate: 0.193, totalReduced: 271000000,  avgReduced: 7028 },
+    commercial:  { appeals: 43000,  successRate: 0.383, totalReduced: 2882000000, avgReduced: 174505 },
+  },
+  2024: {
+    residential: { appeals: 362000, successRate: 0.193, totalReduced: 407000000,  avgReduced: 5840 },
+    commercial:  { appeals: 78000,  successRate: 0.411, totalReduced: 4100000000, avgReduced: 127985 },
+  },
+  2025: {
+    residential: { appeals: 298000, successRate: 0.147, totalReduced: 281000000,  avgReduced: 6448 },
+    commercial:  { appeals: 64000,  successRate: 0.362, totalReduced: 2555000000, avgReduced: 110632 },
+  },
+};
+
+// Top agents data (from our analysis — commercial heavy hitters + residential volume)
+const AGENTS = {
+  commercial: [
+    { name: 'Harold J. Hicks',       won: 1258,  avg: 951678,  total: 1197211000 },
+    { name: 'James E. Doherty',      won: 1639,  avg: 627108,  total: 1027831000 },
+    { name: 'Kyle J. Hausoul',       won: 979,   avg: 570144,  total: 558171500  },
+    { name: 'Patrick J. McNerney',   won: 4974,  avg: 120072,  total: 597238400  },
+    { name: 'Brian P. Liston',       won: 2051,  avg: 233646,  total: 479207000  },
+    { name: 'Steven B. Pearlman',    won: 3419,  avg: 145618,  total: 497869600  },
+    { name: 'Jeffrey A. Holland',    won: 1809,  avg: 184101,  total: 333039600  },
+    { name: 'Nicholas Jordan',       won: 2681,  avg: 160989,  total: 431610300  },
+  ],
+  residential: [
+    { name: 'Michael J. Elliott',    won: 38160, avg: 5601,    total: 213741300  },
+    { name: 'Timothy C. Jacobs',     won: 29000, avg: 4800,    total: 139200000  },
+    { name: 'James A. Field',        won: 14613, avg: 27465,   total: 401338900  },
+    { name: 'Steven Salzman',        won: 10811, avg: 29573,   total: 319716600  },
+    { name: 'Scott Sinar',           won: 7200,  avg: 5100,    total: 36720000   },
+    { name: 'Robert M. Sarnoff',     won: 9174,  avg: 47896,   total: 439399400  },
+    { name: 'David C. Dunkin',       won: 5800,  avg: 4900,    total: 28420000   },
+    { name: 'Edwin M. Wittenstein',  won: 5400,  avg: 4700,    total: 25380000   },
+  ],
+};
+
+const fmt = n => n >= 1e9 ? `$${(n/1e9).toFixed(1)}B` : n >= 1e6 ? `$${(n/1e6).toFixed(0)}M` : `$${(n/1e3).toFixed(0)}K`;
+const fmtN = n => n.toLocaleString();
+const pct = n => (n*100).toFixed(0) + '%';
+
+// ── Bubble layout config ──────────────────────────────────────────────────────
+// Four bubbles: res-count, com-count, res-dollars, com-dollars
+// Positions as % of stage width/height
+const POSITIONS = [
+  { key: 'res-count',  cx: 0.22, cy: 0.42, color: 'var(--blue)',   alpha: 0.72, type: 'residential', metric: 'appeals'       },
+  { key: 'com-count',  cx: 0.48, cy: 0.50, color: 'var(--red)',    alpha: 0.68, type: 'commercial',  metric: 'appeals'       },
+  { key: 'res-dollar', cx: 0.60, cy: 0.30, color: 'var(--yellow)', alpha: 0.70, type: 'residential', metric: 'totalReduced'  },
+  { key: 'com-dollar', cx: 0.78, cy: 0.55, color: 'var(--green)',  alpha: 0.72, type: 'commercial',  metric: 'totalReduced'  },
+];
+
+let currentYear = 'all';
+
+function hexToRgba(cssVar, alpha) {
+  // We use inline rgba via a lookup since CSS vars can't be used in rgba() easily
+  const map = {
+    'var(--blue)':   `rgba(27,69,180,${alpha})`,
+    'var(--red)':    `rgba(230,48,34,${alpha})`,
+    'var(--yellow)': `rgba(245,196,0,${alpha})`,
+    'var(--green)':  `rgba(46,158,79,${alpha})`,
+  };
+  return map[cssVar] || cssVar;
+}
+
+function render(year) {
+  const stage = document.getElementById('stage');
+  stage.innerHTML = '';
+  const d = DATA[year];
+  const W = stage.offsetWidth;
+  const H = stage.offsetHeight;
+
+  // Compute max value for scaling
+  const vals = POSITIONS.map(p => d[p.type][p.metric]);
+  const maxVal = Math.max(...vals);
+  const MAX_R = Math.min(W, H) * 0.32;
+  const MIN_R = 48;
+
+  POSITIONS.forEach(p => {
+    const val = d[p.type][p.metric];
+    const r = MIN_R + (MAX_R - MIN_R) * Math.sqrt(val / maxVal);
+    const cx = p.cx * W;
+    const cy = p.cy * H;
+
+    const el = document.createElement('div');
+    el.className = 'bubble';
+    el.style.cssText = `
+      width: ${r*2}px; height: ${r*2}px;
+      left: ${cx - r}px; top: ${cy - r}px;
+      background: ${hexToRgba(p.color, p.alpha)};
+      border: 1.5px solid rgba(0,0,0,0.15);
+    `;
+
+    const labelSize = r > 90 ? '1rem' : r > 60 ? '0.82rem' : '0.68rem';
+    const subSize   = r > 90 ? '0.7rem' : '0.6rem';
+
+    const isAppeal = p.metric === 'appeals';
+    const line1 = isAppeal
+      ? `${(val/1000).toFixed(0)}K appeals`
+      : fmt(val) + ' reduced';
+    const line2 = isAppeal
+      ? `${pct(d[p.type].successRate)} win rate`
+      : `avg ${fmt(d[p.type].avgReduced)}/win`;
+    const typeLabel = p.type.charAt(0).toUpperCase() + p.type.slice(1);
+
+    el.innerHTML = r > 52 ? `
+      <span class="bubble-label" style="font-size:${labelSize}">${typeLabel}</span>
+      <span class="bubble-sub" style="font-size:${subSize}">${line1}</span>
+      <span class="bubble-sub" style="font-size:${subSize}">${line2}</span>
+    ` : '';
+
+    el.title = `${typeLabel} — ${line1} — ${line2}`;
+
+    el.addEventListener('click', () => showPanel(p.type, p.metric, year, d));
+    stage.appendChild(el);
+  });
+}
+
+function showPanel(type, metric, year, d) {
+  const panel = document.getElementById('panel');
+  const title = document.getElementById('panel-title');
+  const meta  = document.getElementById('panel-meta');
+  const tbody = document.getElementById('panel-body');
+
+  const isAppeal = metric === 'appeals';
+  title.textContent = `${type.charAt(0).toUpperCase()+type.slice(1)} — ${isAppeal ? 'Appeal Volume' : 'Total Dollars Reduced'}`;
+  const yearLabel = year === 'all' ? 'All Years Combined' : `Tax Year ${year}`;
+  const successN = Math.round(d[type].appeals * d[type].successRate);
+  meta.textContent = `${yearLabel}  ·  ${fmtN(d[type].appeals)} total appeals  ·  ${fmtN(successN)} won  ·  ${fmt(d[type].totalReduced)} total reduction`;
+
+  const agents = AGENTS[type];
+  const maxTotal = Math.max(...agents.map(a => a.total));
+  const color = type === 'commercial' ? '#2E9E4F' : '#1B45B4';
+
+  tbody.innerHTML = agents.map(a => `
+    <tr>
+      <td>${a.name}</td>
+      <td>${fmtN(a.won)}</td>
+      <td>${fmt(a.avg)}</td>
+      <td>${fmt(a.total)}</td>
+      <td class="bar-cell">
+        <div class="bar-bg">
+          <div class="bar-fill" style="width:${(a.total/maxTotal*100).toFixed(1)}%;background:${color}"></div>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+
+  panel.style.display = 'block';
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+document.getElementById('close-panel').addEventListener('click', () => {
+  document.getElementById('panel').style.display = 'none';
+});
+
+document.querySelectorAll('.year-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.year-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentYear = btn.dataset.year;
+    document.getElementById('panel').style.display = 'none';
+    render(currentYear);
+  });
+});
+
+// Initial render + re-render on resize
+render(currentYear);
+window.addEventListener('resize', () => render(currentYear));
+</script>
+</body>
+</html>
