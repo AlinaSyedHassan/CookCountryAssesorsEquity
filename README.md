@@ -1,7 +1,7 @@
 
 Readme · MD
 Copy
-<img width="512" height="764" alt="Screenshot 2026-04-06 at 1 35 13 PM" src="https://github.com/user-attachments/assets/4ebdc5d6-3401-4ace-9a27-6bfd9bef54b6" />
+<img width="604" height="609" alt="Screenshot 2026-04-06 at 2 16 33 PM" src="https://github.com/user-attachments/assets/015e0c35-d2ac-42db-9ef6-785fa0445c1b" />
 
 
 # Cook County Property Tax Appeals Dashboard
